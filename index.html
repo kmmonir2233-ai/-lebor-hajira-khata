@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123b83">
 <meta name="description" content="দৈনিক শ্রমিক হাজিরা, বেতন, খোরাকি ও ওভারটাইম হিসাব">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="icon-192.png">\n<meta name="apple-mobile-web-app-capable" content="yes">
 <title>লেভার হাজিরা খাতা</title>
 <style>
 :root{--navy:#123b83;--blue:#1763c6;--orange:#f59e0b;--bg:#f2f6fc;--ink:#17243b;--muted:#64748b;--line:#dce5f1;--green:#16834b;--red:#d43d45}
@@ -106,10 +106,10 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 async function hash(s){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 $('loginBtn').onclick=async()=>{let id=$('loginId').value.trim().toLowerCase(),p=$('loginPass').value;if(!id||p.length<6){$('loginMsg').textContent='জিমেইল/ফোন এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।';return}let h=await hash(p),a=JSON.parse(localStorage.getItem(AUTH)||'null');if(!a){localStorage.setItem(AUTH,JSON.stringify({id,hash:h}));enterApp()}else if(a.id===id&&a.hash===h){enterApp()}else{$('loginMsg').textContent='তথ্য মিলেনি। প্রথম অ্যাকাউন্টের একই পরিচয় ও পাসওয়ার্ড দিন।'}};
 function enterApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');showPage('home')}
-function logout(){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginPass').value=''}
+function logout(){if(!confirm('লগআউট করবেন? আবার প্রবেশ করতে পাসওয়ার্ড লাগবে।'))return;localStorage.removeItem(AUTH);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginPass').value=''}
 function backupData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labor-attendance-backup.json';a.click();URL.revokeObjectURL(a.href)}
 $('restoreFile').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.workers))throw Error();if(confirm('বর্তমান হিসাবের বদলে ব্যাকআপের হিসাব বসাবেন?')){db=d;persist();showPage('home');alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}}catch(e){alert('সঠিক ব্যাকআপ ফাইল নয়')}ev.target.value=''};
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-if(localStorage.getItem(AUTH)){/* login required each app opening */}
+if(localStorage.getItem(AUTH)){enterApp();}
 </script>
 </body></html>
