@@ -42,6 +42,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 5px}
 <button id="deleteSiteBtn" class="danger">সাইট মুছুন</button>
 </div>
 <div class="panel">
+<h2>দৈনিক সার্চ</h2>
+<div class="row"><div><label>তারিখ নির্বাচন করুন</label><input id="dailySearchDate" type="date"></div><div><button id="dailySearchBtn">তারিখের হিসাব দেখুন</button></div></div>
+<div id="dailySearchResult" class="small muted">তারিখ নির্বাচন করে সার্চ করুন।</div>
+</div>
+<div class="panel">
+<h2>শর্টকাট</h2>
+<button id="totalLaborBtn">মোট লেবার</button>
+<button id="openTransactionBtn" class="gold">নতুন লেনদেন</button>
+<button id="transactionPageBtn" class="secondary">লেনদেন ও সার্চ</button>
+</div>
+<div class="panel">
 <h2>শ্রমিক যোগ করুন</h2>
 <div class="row"><div><label>শ্রমিকের নাম</label><input id="workerName" placeholder="শ্রমিকের নাম"></div><div><label>দৈনিক মজুরি (৳)</label><input id="dailyRate" type="number" min="0" placeholder="যেমন ৯০০"></div><div><label>ওভারটাইম প্রতি ঘণ্টা (৳)</label><input id="otRate" type="number" min="0" placeholder="যেমন ১২০"></div></div>
 <button id="addWorkerBtn">শ্রমিক সংরক্ষণ</button>
@@ -60,6 +71,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 5px}
 </div>
 </section>
 
+<section id="allLaborPage" class="hidden">
+<div class="panel"><div class="row"><h2>সকল সাইটের সকল লেবার</h2><button class="secondary" id="allLaborHome">⌂ হোম</button></div><div id="allLaborList"></div></div>
+</section>
+<section id="transactionPage" class="hidden">
+<div class="panel"><div class="row"><h2>মালিক পক্ষের লেনদেন</h2><button class="secondary" id="transactionHome">⌂ হোম</button></div>
+<label>তারিখ</label><input id="transactionDate" type="date"><label>দেওয়া টাকার পরিমাণ (৳)</label><input id="transactionAmount" type="number" min="0" placeholder="টাকার পরিমাণ"><label>বিবরণ (ঐচ্ছিক)</label><input id="transactionNote" placeholder="যেমন: শ্রমিকদের টাকা প্রদান"><button id="saveTransactionBtn">লেনদেন সংরক্ষণ</button>
+</div>
+<div class="panel"><h2>লেনদেন সার্চ</h2><div class="row"><div><label>তারিখ</label><input id="transactionSearchDate" type="date"></div><div><button id="transactionSearchBtn">সার্চ</button></div></div><div id="transactionSearchResult" class="small muted">তারিখ দিয়ে সার্চ করুন।</div></div>
+<div class="panel"><h2>সকল লেনদেন</h2><div id="transactionList"></div></div>
+</section>
 <section id="workerPage" class="hidden">
 <div class="panel">
 <div class="row"><div><h2 id="workerTitle">শ্রমিকের হিসাব</h2><span id="workerSite" class="pill"></span></div><div style="text-align:right"><button id="homeBtn" class="secondary">⌂ হোম</button></div></div>
@@ -84,21 +105,41 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 5px}
 const KEY='laborAttendanceV2';
 let db=loadDB(), currentSite=null, currentWorker=null, editingId=null;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function loadDB(){try{let x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.sites))return x}catch(e){}return {sites:[{id:'site1',name:'প্রথম সাইট',workers:[]}]}}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function loadDB(){try{let x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.sites))return x}catch(e){}return {sites:[{id:'site1',name:'প্রথম সাইট',workers:[]}],transactions:[]}}
+function save(){if(!Array.isArray(db.transactions))db.transactions=[];localStorage.setItem(KEY,JSON.stringify(db));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n){return '৳'+(Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function site(){return db.sites.find(s=>s.id===currentSite)||db.sites[0]}
 function worker(){return site()?.workers.find(w=>w.id===currentWorker)}
 function calc(w){let days=0,wage=0,k=0,ot=0,adv=0,otPay=0;for(const e of (w.entries||[])){let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;days+=f;wage+=f*(+w.dailyRate||0);k+=+e.khoraki||0;ot+=+e.otHours||0;otPay+=(+e.otHours||0)*(+w.otRate||0);adv+=+e.advance||0}return {days,wage,k,ot,otPay,adv,balance:wage+otPay-k-adv}}
-function show(id){document.getElementById('homePage').classList.toggle('hidden',id!=='home');document.getElementById('workerPage').classList.toggle('hidden',id!=='worker')}
+function show(id){['home','worker','allLabor','transaction'].forEach(k=>document.getElementById(k+'Page').classList.toggle('hidden',k!==id))}
 function render(){if(!db.sites.length)db.sites.push({id:uid(),name:'প্রথম সাইট',workers:[]});if(!currentSite||!db.sites.some(s=>s.id===currentSite))currentSite=db.sites[0].id;
 const sel=document.getElementById('siteSelect');sel.innerHTML=db.sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');sel.value=currentSite;
 document.getElementById('workerList').innerHTML=site().workers.length?site().workers.map(w=>{let done=(w.entries||[]).length>0;let c=calc(w);return `<div class="worker"><div><span class="name">${esc(w.name)}</span> ${done?'<span class="tick">✓</span>':''}<div class="small">দৈনিক ${money(w.dailyRate)} · বাকি ${money(c.balance)}</div></div><div><button data-open="${w.id}">হিসাব খুলুন</button><button class="danger" data-delworker="${w.id}">মুছুন</button></div></div>`}).join(''):'<p class="muted">এখনো কোনো শ্রমিক যোগ করা হয়নি।</p>';
 let sums={workers:0,days:0,wage:0,ot:0,paid:0,balance:0};db.sites.forEach(s=>s.workers.forEach(w=>{let c=calc(w);sums.workers++;sums.days+=c.days;sums.wage+=c.wage;sums.ot+=c.otPay;sums.paid+=c.k+c.adv;sums.balance+=c.balance}));
 document.getElementById('allSummary').innerHTML=[['মোট শ্রমিক',sums.workers],['মোট হাজিরা',sums.days],['মোট মজুরি',money(sums.wage)],['ওভারটাইম',money(sums.ot)],['খোরাকি ও অগ্রিম',money(sums.paid)],['সর্বমোট বাকি',money(sums.balance)]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join('');
 if(currentWorker&&worker())renderWorker();
+renderTransactions();
 }
+function renderTransactions(){if(!Array.isArray(db.transactions))db.transactions=[];let arr=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('transactionList').innerHTML=arr.length?`<table><thead><tr><th>তারিখ</th><th>টাকা</th><th>বিবরণ</th><th>কাজ</th></tr></thead><tbody>${arr.map(t=>`<tr><td>${esc(t.date)}</td><td>${money(t.amount)}</td><td>${esc(t.note||'—')}</td><td><button class="danger" data-deltransaction="${t.id}">মুছুন</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো লেনদেন নেই।</p>';
+}
+function dailyReport(date){let rows=[],count=0,days=0,wage=0,k=0,ot=0,adv=0;db.sites.forEach(s=>s.workers.forEach(w=>(w.entries||[]).filter(e=>e.date===date).forEach(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;count++;days+=f;let ww=f*(+w.dailyRate||0),oo=(+e.otHours||0)*(+w.otRate||0);wage+=ww;k+=+e.khoraki||0;ot+=oo;adv+=+e.advance||0;rows.push({site:s.name,name:w.name,attendance:e.attendance,wage:ww,ot:oo,khoraki:+e.khoraki||0,advance:+e.advance||0})})));return {rows,count,days,wage,k,ot,adv,total:wage+ot+k+adv}}
+function showDailyReport(){
+ let d=document.getElementById('dailySearchDate').value;
+ if(!d)return alert('তারিখ নির্বাচন করুন');
+ let r=dailyReport(d);
+ let detail=r.rows.length?`<table><thead><tr><th>সাইট</th><th>লেবার</th><th>হাজিরা</th><th>মোট টাকা</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td>${esc(x.site)}</td><td>${esc(x.name)}</td><td>${x.attendance}</td><td>${money(x.wage+x.ot+x.khoraki+x.advance)}</td></tr>`).join('')}</tbody></table>`:'<p>এই তারিখে কোনো হাজিরা এন্ট্রি নেই।</p>';
+ document.getElementById('dailySearchResult').innerHTML=`<b>${esc(d)}</b><div class="stats"><div class="stat">এন্ট্রি করা শ্রমিক<b>${r.count} জন</b></div><div class="stat">মোট হাজিরা<b>${r.days} দিন</b></div><div class="stat">মজুরি + ও.টি.<b>${money(r.wage+r.ot)}</b></div><div class="stat">খোরাকি + অগ্রিম<b>${money(r.k+r.adv)}</b></div><div class="stat">মোট হিসাব<b>${money(r.total)}</b></div></div>${detail}`;
+}
+function showTransactionSearch(){
+ let d=document.getElementById('transactionSearchDate').value;
+ if(!d)return alert('তারিখ নির্বাচন করুন');
+ let a=db.transactions.filter(t=>t.date===d),sum=a.reduce((v,t)=>v+(+t.amount||0),0);
+ let detail=a.length?`<ul>${a.map(t=>`<li>${money(t.amount)} — ${esc(t.note||'বিবরণ নেই')}</li>`).join('')}</ul>`:'<p>এই তারিখে কোনো লেনদেন নেই।</p>';
+ document.getElementById('transactionSearchResult').innerHTML=`<b>${esc(d)}</b><div class="stat">এই তারিখে মোট দেওয়া টাকা<b>${money(sum)}</b></div>${detail}`;
+}
+function renderAllLabor(){let html='';db.sites.forEach(s=>{html+=`<h3>${esc(s.name)}</h3>`;html+=s.workers.length?s.workers.map(w=>{let c=calc(w);return `<div class="worker"><div><span class="name">${esc(w.name)}</span> ${(w.entries||[]).length?'<span class="tick">✓</span>':''}<div class="small">দৈনিক ${money(w.dailyRate)} · হাজিরা ${c.days} দিন · বাকি ${money(c.balance)}</div></div><button data-allopen="${s.id}|${w.id}">হিসাব খুলুন</button></div>`}).join(''):'<p class="muted">এই সাইটে শ্রমিক নেই।</p>'});document.getElementById('allLaborList').innerHTML=html}
+
 function renderWorker(){let w=worker();if(!w)return;let c=calc(w);document.getElementById('workerTitle').textContent=w.name;document.getElementById('workerSite').textContent=site().name;
 document.getElementById('workerStats').innerHTML=[['মোট হাজিরা',c.days+' দিন'],['মোট মজুরি',money(c.wage)],['খোরাকি',money(c.k)],['ওভারটাইম',money(c.otPay)],['অগ্রিম',money(c.adv)],['বর্তমান পাওনা',money(c.balance)]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join('');
 let es=[...(w.entries||[])].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('entryTable').innerHTML=es.length?`<table><thead><tr><th>তারিখ</th><th>হাজিরা</th><th>খোরাকি</th><th>ও.টি.</th><th>অগ্রিম</th><th>মজুরি</th><th>কাজ</th></tr></thead><tbody>${es.map(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;return `<tr><td>${esc(e.date)}</td><td>${e.attendance}</td><td>${money(e.khoraki)}</td><td>${e.otHours||0}</td><td>${money(e.advance)}</td><td>${money(f*(+w.dailyRate||0)+(+e.otHours||0)*(+w.otRate||0))}</td><td><button class="secondary" data-edit="${e.id}">সংশোধন</button><button class="danger" data-delentry="${e.id}">মুছুন</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো হাজিরা এন্ট্রি নেই।</p>';
@@ -115,7 +156,16 @@ document.getElementById('saveEntryBtn').onclick=()=>{let w=worker();if(!w)return
 document.getElementById('clearEntryBtn').onclick=resetEntry;document.getElementById('homeBtn').onclick=document.getElementById('entryHomeBtn').onclick=()=>{currentWorker=null;show('home');render()};
 document.getElementById('entryTable').onclick=e=>{let ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-delentry]'),w=worker();if(ed){let x=w.entries.find(x=>x.id===ed.dataset.edit);if(!x)return;editingId=x.id;document.getElementById('entryDate').value=x.date;document.getElementById('attendance').value=x.attendance;document.getElementById('khoraki').value=x.khoraki;document.getElementById('otHours').value=x.otHours;document.getElementById('advance').value=x.advance;document.getElementById('saveEntryBtn').textContent='সংশোধন সংরক্ষণ';window.scrollTo({top:0,behavior:'smooth'})}if(del&&confirm('এই এন্ট্রি মুছবেন?')){w.entries=w.entries.filter(x=>x.id!==del.dataset.delentry);save()}};
 document.getElementById('backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labor-attendance-backup.json';a.click();URL.revokeObjectURL(a.href)};
-document.getElementById('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.sites))throw Error();if(confirm('বর্তমান হিসাবের পরিবর্তে ব্যাকআপের হিসাব বসবে। চালিয়ে যাবেন?')){db=x;currentSite=db.sites[0]?.id;save();show('home');alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}}catch(err){alert('সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন')}e.target.value=''};
+document.getElementById('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.sites))throw Error();if(confirm('বর্তমান হিসাবের পরিবর্তে ব্যাকআপের হিসাব বসবে। চালিয়ে যাবেন?')){db=x;if(!Array.isArray(db.transactions))db.transactions=[];currentSite=db.sites[0]?.id;save();show('home');alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}}catch(err){alert('সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন')}e.target.value=''};
+document.getElementById('dailySearchBtn').onclick=showDailyReport;
+document.getElementById('totalLaborBtn').onclick=()=>{renderAllLabor();show('allLabor')};
+document.getElementById('allLaborHome').onclick=()=>show('home');
+document.getElementById('allLaborList').onclick=e=>{let b=e.target.closest('[data-allopen]');if(b){let [sid,wid]=b.dataset.allopen.split('|');currentSite=sid;render();openWorker(wid)}};
+document.getElementById('openTransactionBtn').onclick=document.getElementById('transactionPageBtn').onclick=()=>{document.getElementById('transactionDate').value=new Date().toLocaleDateString('en-CA');document.getElementById('transactionSearchDate').value='';show('transaction')};
+document.getElementById('transactionHome').onclick=()=>show('home');
+document.getElementById('saveTransactionBtn').onclick=()=>{let date=document.getElementById('transactionDate').value,amount=+document.getElementById('transactionAmount').value,note=document.getElementById('transactionNote').value.trim();if(!date)return alert('তারিখ দিন');if(!(amount>0))return alert('টাকার পরিমাণ লিখুন');db.transactions.push({id:uid(),date,amount,note});document.getElementById('transactionAmount').value='';document.getElementById('transactionNote').value='';save();alert('লেনদেন সংরক্ষণ হয়েছে')};
+document.getElementById('transactionSearchBtn').onclick=showTransactionSearch;
+document.getElementById('transactionList').onclick=e=>{let b=e.target.closest('[data-deltransaction]');if(b&&confirm('এই লেনদেন মুছে ফেলবেন?')){db.transactions=db.transactions.filter(t=>t.id!==b.dataset.deltransaction);save()}};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 render();resetEntry();show('home');
 </script>
