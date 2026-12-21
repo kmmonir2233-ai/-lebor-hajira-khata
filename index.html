@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b3b2e">
 <meta name="description" content="লেভার হাজিরা খাতা - একাধিক সাইটের শ্রমিক হাজিরা ও হিসাব">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>লেভার হাজিরা খাতা</title>
+<title>দৈনিক লেভার হাজিরা খাতা</title>
 <style>
 :root{--green:#0b3b2e;--green2:#17634d;--gold:#e8b84c;--bg:#f2f6f3;--ink:#17251f;--muted:#64736b;--line:#d8e2dc;--red:#b42318}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif}
@@ -23,17 +23,43 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{bo
 .hidden{display:none!important}.muted{color:var(--muted)}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#e8f1eb;color:var(--green);font-size:12px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 5px}
 @media(min-width:650px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.app-logo{width:92px;height:92px;object-fit:cover;border-radius:22px;border:3px solid var(--gold);display:block;margin:0 auto 8px;box-shadow:0 3px 12px #0004}
+.quick-panel{border:2px solid #d5e7db;background:linear-gradient(145deg,#fff,#f2f8f3)}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.quick-btn{margin:0;min-height:76px;padding:9px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #c8ddcf;background:#e8f3eb;color:var(--green);font-size:24px;box-shadow:0 2px 5px #1231}
+.quick-btn span{font-size:12px;line-height:1.25;font-weight:750;text-align:center}
+.quick-btn:active{transform:scale(.97)}
+.worker>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end}
+.worker button{font-size:12px;padding:8px 9px}
+#entryTable{overflow-x:auto}
+@media(max-width:390px){.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-btn{min-height:66px}.app-logo{width:80px;height:80px}}
+
 </style>
 </head>
 <body>
 <header>
-<h1>লেভার হাজিরা খাতা</h1>
+<img class="app-logo" src="./icon-512.png" alt="দৈনিক লেভার হাজিরা খাতা লোগো">
+<h1>দৈনিক লেভার হাজিরা খাতা</h1>
 <p>দৈনিক শ্রমিক হাজিরা, বেতন, খোরাকি ও ওভারটাইম হিসাব</p>
-<p>মোঃ মনিরুল ইসলাম · ০১৬৯০০৩৬৫০৩</p>
+<p>মোঃ মনিরুল ইসলাম · 01690036503</p>
 <p>মাটিরাঙা, খাগড়াছড়ি</p>
 </header>
 <main>
 <section id="homePage">
+<div class="panel quick-panel">
+<h2>দ্রুত মেনু — সব অপশন এক নজরে</h2>
+<div class="quick-grid">
+<button class="quick-btn" id="quickSite">🏗️<span>সাইট পরিচালনা</span></button>
+<button class="quick-btn" id="quickDaily">📅<span>দৈনিক সার্চ</span></button>
+<button class="quick-btn" id="quickLabor">👷<span>মোট লেবার</span></button>
+<button class="quick-btn" id="quickAddWorker">➕<span>শ্রমিক যোগ</span></button>
+<button class="quick-btn" id="quickTransaction">💵<span>নতুন লেনদেন</span></button>
+<button class="quick-btn" id="quickTransactionList">📒<span>লেনদেন ও সার্চ</span></button>
+<button class="quick-btn" id="quickBackup">⬇️<span>ব্যাকআপ</span></button>
+<button class="quick-btn" id="quickRestore">♻️<span>ব্যাকআপ ফিরিয়ে আনুন</span></button>
+</div>
+</div>
 <div class="panel">
 <h2>সাইট নির্বাচন ও যোগ করুন</h2>
 <div class="row"><div><label>বর্তমান সাইট</label><select id="siteSelect"></select></div><div><label>নতুন সাইটের নাম</label><input id="newSiteName" placeholder="যেমন: ১ নং বাড়ি"></div></div>
@@ -91,7 +117,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 5px}
 <div class="row"><div><label>তারিখ</label><input id="entryDate" type="date"></div><div><label>হাজিরা</label><select id="attendance"><option value="P">P — পূর্ণ হাজিরা</option><option value="H">H — অর্ধেক হাজিরা</option><option value="A">A — অনুপস্থিত</option></select></div></div>
 <div class="row"><div><label>খোরাকি (৳)</label><input id="khoraki" type="number" min="0" value="0"></div><div><label>ওভারটাইম ঘণ্টা</label><input id="otHours" type="number" min="0" step="0.25" value="0"></div><div><label>অগ্রিম/জমা (৳)</label><input id="advance" type="number" min="0" value="0"></div></div>
 <button id="saveEntryBtn">হিসাব সংরক্ষণ</button>
-<button id="clearEntryBtn" class="secondary">ক্লিয়ার / নতুন এন্ট্রি</button>
+<button id="clearEntryBtn" class="secondary">ক্লিয়ার / এডিট বাতিল</button>
 <button id="entryHomeBtn" class="secondary">⌂ হোম</button>
 <p class="small">হিসাব: মজুরি + ওভারটাইম − খোরাকি − অগ্রিম। একই তারিখে একাধিক এন্ট্রি করা যাবে।</p>
 </div>
@@ -99,7 +125,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:18px 5px}
 <h2>হাজিরার বিস্তারিত</h2><div id="entryTable"></div>
 </div>
 </section>
-<footer>লেভার হাজিরা খাতা · ডাটা এই ফোনের ব্রাউজারে সংরক্ষিত থাকে</footer>
+<footer>দৈনিক লেভার হাজিরা খাতা · ডাটা এই ফোনের ব্রাউজারে সংরক্ষিত থাকে</footer>
 </main>
 <script>
 const KEY='laborAttendanceV2';
@@ -115,7 +141,7 @@ function calc(w){let days=0,wage=0,k=0,ot=0,adv=0,otPay=0;for(const e of (w.entr
 function show(id){['home','worker','allLabor','transaction'].forEach(k=>document.getElementById(k+'Page').classList.toggle('hidden',k!==id))}
 function render(){if(!db.sites.length)db.sites.push({id:uid(),name:'প্রথম সাইট',workers:[]});if(!currentSite||!db.sites.some(s=>s.id===currentSite))currentSite=db.sites[0].id;
 const sel=document.getElementById('siteSelect');sel.innerHTML=db.sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');sel.value=currentSite;
-document.getElementById('workerList').innerHTML=site().workers.length?site().workers.map(w=>{let done=(w.entries||[]).length>0;let c=calc(w);return `<div class="worker"><div><span class="name">${esc(w.name)}</span> ${done?'<span class="tick">✓</span>':''}<div class="small">দৈনিক ${money(w.dailyRate)} · বাকি ${money(c.balance)}</div></div><div><button data-open="${w.id}">হিসাব খুলুন</button><button class="secondary" data-editworker="${w.id}">নাম/মজুরি ইডিট</button><button class="danger" data-delworker="${w.id}">মুছুন</button></div></div>`}).join(''):'<p class="muted">এখনো কোনো শ্রমিক যোগ করা হয়নি।</p>';
+document.getElementById('workerList').innerHTML=site().workers.length?site().workers.map(w=>{let done=(w.entries||[]).length>0;let c=calc(w);return `<div class="worker"><div><span class="name">${esc(w.name)}</span> ${done?'<span class="tick">✓</span>':''}<div class="small">দৈনিক ${money(w.dailyRate)} · বাকি ${money(c.balance)}</div></div><div><button data-open="${w.id}">হিসাব খুলুন</button><button class="gold" data-editworker="${w.id}">✏️ নাম/মজুরি এডিট</button><button class="danger" data-delworker="${w.id}">মুছুন</button></div></div>`}).join(''):'<p class="muted">এখনো কোনো শ্রমিক যোগ করা হয়নি।</p>';
 let sums={workers:0,days:0,wage:0,ot:0,paid:0,balance:0};db.sites.forEach(s=>s.workers.forEach(w=>{let c=calc(w);sums.workers++;sums.days+=c.days;sums.wage+=c.wage;sums.ot+=c.otPay;sums.paid+=c.k+c.adv;sums.balance+=c.balance}));
 document.getElementById('allSummary').innerHTML=[['মোট শ্রমিক',sums.workers],['মোট হাজিরা',sums.days],['মোট মজুরি',money(sums.wage)],['ওভারটাইম',money(sums.ot)],['খোরাকি ও অগ্রিম',money(sums.paid)],['সর্বমোট বাকি',money(sums.balance)]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join('');
 if(currentWorker&&worker())renderWorker();
@@ -142,22 +168,55 @@ function renderAllLabor(){let html='';db.sites.forEach(s=>{html+=`<h3>${esc(s.na
 
 function renderWorker(){let w=worker();if(!w)return;let c=calc(w);document.getElementById('workerTitle').textContent=w.name;document.getElementById('workerSite').textContent=site().name;
 document.getElementById('workerStats').innerHTML=[['মোট হাজিরা',c.days+' দিন'],['মোট মজুরি',money(c.wage)],['খোরাকি',money(c.k)],['ওভারটাইম',money(c.otPay)],['অগ্রিম',money(c.adv)],['বর্তমান পাওনা',money(c.balance)]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join('');
-let es=[...(w.entries||[])].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('entryTable').innerHTML=es.length?`<table><thead><tr><th>তারিখ</th><th>হাজিরা</th><th>খোরাকি</th><th>ও.টি.</th><th>অগ্রিম</th><th>মজুরি</th><th>কাজ</th></tr></thead><tbody>${es.map(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;return `<tr><td>${esc(e.date)}</td><td>${e.attendance}</td><td>${money(e.khoraki)}</td><td>${e.otHours||0}</td><td>${money(e.advance)}</td><td>${money(f*(+w.dailyRate||0)+(+e.otHours||0)*(+w.otRate||0))}</td><td><button class="secondary" data-edit="${e.id}">সংশোধন</button><button class="danger" data-delentry="${e.id}">মুছুন</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো হাজিরা এন্ট্রি নেই।</p>';
+let es=[...(w.entries||[])].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('entryTable').innerHTML=es.length?`<table><thead><tr><th>তারিখ</th><th>হাজিরা</th><th>খোরাকি</th><th>ও.টি.</th><th>অগ্রিম</th><th>মজুরি</th><th>কাজ</th></tr></thead><tbody>${es.map(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;return `<tr><td>${esc(e.date)}</td><td>${e.attendance}</td><td>${money(e.khoraki)}</td><td>${e.otHours||0}</td><td>${money(e.advance)}</td><td>${money(f*(+w.dailyRate||0)+(+e.otHours||0)*(+w.otRate||0))}</td><td><button class="gold" data-edit="${e.id}">✏️ এডিট</button><button class="danger" data-delentry="${e.id}">মুছুন</button></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো হাজিরা এন্ট্রি নেই।</p>';
 }
 function startWorkerEdit(sid,wid){currentSite=sid;let w=db.sites.find(s=>s.id===sid)?.workers.find(x=>x.id===wid);if(!w)return;currentWorker=null;editingWorkerId=w.id;show('home');render();document.getElementById('workerName').value=w.name;document.getElementById('dailyRate').value=w.dailyRate||0;document.getElementById('otRate').value=w.otRate||0;document.getElementById('addWorkerBtn').textContent='পরিবর্তন সংরক্ষণ';document.getElementById('workerName').scrollIntoView({behavior:'smooth',block:'center'})}
 function openWorker(id){currentWorker=id;editingId=null;resetEntry();show('worker');renderWorker()}
-function resetEntry(){editingId=null;document.getElementById('entryDate').value=new Date().toLocaleDateString('en-CA');document.getElementById('attendance').value='P';document.getElementById('khoraki').value=0;document.getElementById('otHours').value=0;document.getElementById('advance').value=0;document.getElementById('saveEntryBtn').textContent='হিসাব সংরক্ষণ'}
+function resetEntry(){editingId=null;document.getElementById('entryDate').value=new Date().toLocaleDateString('en-CA');document.getElementById('attendance').value='P';document.getElementById('khoraki').value=0;document.getElementById('otHours').value=0;document.getElementById('advance').value=0;document.getElementById('saveEntryBtn').textContent='হিসাব সংরক্ষণ';document.getElementById('clearEntryBtn').textContent='ক্লিয়ার / এডিট বাতিল'}
 document.getElementById('siteSelect').onchange=e=>{currentSite=e.target.value;currentWorker=null;render();show('home')};
 document.getElementById('addSiteBtn').onclick=()=>{let n=document.getElementById('newSiteName').value.trim();if(!n)return alert('সাইটের নাম লিখুন');db.sites.push({id:uid(),name:n,workers:[]});currentSite=db.sites.at(-1).id;document.getElementById('newSiteName').value='';save();alert('নতুন সাইট যোগ হয়েছে')};
 document.getElementById('renameSiteBtn').onclick=()=>{let n=prompt('নতুন সাইটের নাম লিখুন',site().name);if(n&&n.trim()){site().name=n.trim();save()}};
 document.getElementById('deleteSiteBtn').onclick=()=>{if(db.sites.length===1)return alert('কমপক্ষে একটি সাইট রাখতে হবে');if(confirm('এই সাইট ও এর সব শ্রমিকের হিসাব মুছে ফেলবেন?')){db.sites=db.sites.filter(s=>s.id!==currentSite);currentSite=db.sites[0].id;save()}};
 document.getElementById('addWorkerBtn').onclick=()=>{let name=document.getElementById('workerName').value.trim(),rate=+document.getElementById('dailyRate').value,ot=+document.getElementById('otRate').value;if(!name)return alert('শ্রমিকের নাম লিখুন');if(editingWorkerId){let w=site().workers.find(x=>x.id===editingWorkerId);if(w){w.name=name;w.dailyRate=rate;w.otRate=ot}editingWorkerId=null;document.getElementById('addWorkerBtn').textContent='শ্রমিক সংরক্ষণ'}else{site().workers.push({id:uid(),name,dailyRate:rate,otRate:ot,entries:[]})}document.getElementById('workerName').value='';document.getElementById('dailyRate').value='';document.getElementById('otRate').value='';save();alert('শ্রমিকের তথ্য সংরক্ষণ হয়েছে')};
 document.getElementById('workerList').onclick=e=>{let o=e.target.closest('[data-open]'),d=e.target.closest('[data-delworker]'),ed=e.target.closest('[data-editworker]');if(o)openWorker(o.dataset.open);if(ed){startWorkerEdit(currentSite,ed.dataset.editworker)}if(d&&confirm('শ্রমিকের সব হিসাব মুছে ফেলবেন?')){site().workers=site().workers.filter(w=>w.id!==d.dataset.delworker);save()}};
-document.getElementById('saveEntryBtn').onclick=()=>{let w=worker();if(!w)return;let date=document.getElementById('entryDate').value;if(!date)return alert('তারিখ দিন');let entry={id:editingId||uid(),date,attendance:document.getElementById('attendance').value,khoraki:+document.getElementById('khoraki').value||0,otHours:+document.getElementById('otHours').value||0,advance:+document.getElementById('advance').value||0};if(editingId){let i=w.entries.findIndex(x=>x.id===editingId);if(i>=0)w.entries[i]=entry}else w.entries.push(entry);resetEntry();save();alert('হিসাব সংরক্ষণ হয়েছে')};
+document.getElementById('saveEntryBtn').onclick=()=>{let w=worker();if(!w)return;if(!Array.isArray(w.entries))w.entries=[];let date=document.getElementById('entryDate').value;if(!date)return alert('তারিখ দিন');let wasEditing=!!editingId;let entry={id:editingId||uid(),date,attendance:document.getElementById('attendance').value,khoraki:+document.getElementById('khoraki').value||0,otHours:+document.getElementById('otHours').value||0,advance:+document.getElementById('advance').value||0};if(editingId){let i=w.entries.findIndex(x=>String(x.id)===String(editingId));if(i<0)return alert('সংশোধনের হিসাবটি পাওয়া যায়নি। তালিকা আবার খুলে চেষ্টা করুন।');w.entries[i]={...w.entries[i],...entry}}else w.entries.push(entry);resetEntry();save();alert(wasEditing?'সংশোধন সংরক্ষণ হয়েছে':'হিসাব সংরক্ষণ হয়েছে')};
 document.getElementById('clearEntryBtn').onclick=resetEntry;document.getElementById('homeBtn').onclick=document.getElementById('entryHomeBtn').onclick=()=>{currentWorker=null;show('home');render()};
-document.getElementById('entryTable').onclick=e=>{let ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-delentry]'),w=worker();if(ed){let x=w.entries.find(x=>x.id===ed.dataset.edit);if(!x)return;editingId=x.id;document.getElementById('entryDate').value=x.date;document.getElementById('attendance').value=x.attendance;document.getElementById('khoraki').value=x.khoraki;document.getElementById('otHours').value=x.otHours;document.getElementById('advance').value=x.advance;document.getElementById('saveEntryBtn').textContent='সংশোধন সংরক্ষণ';window.scrollTo({top:0,behavior:'smooth'})}if(del&&confirm('এই এন্ট্রি মুছবেন?')){w.entries=w.entries.filter(x=>x.id!==del.dataset.delentry);save()}};
+document.getElementById('entryTable').addEventListener('click',e=>{
+ const editBtn=e.target.closest('button[data-edit]');
+ const deleteBtn=e.target.closest('button[data-delentry]');
+ const w=worker();
+ if(!w)return;
+ if(editBtn){
+   if(!Array.isArray(w.entries))w.entries=[];
+   const entry=w.entries.find(item=>String(item.id)===String(editBtn.dataset.edit));
+   if(!entry){alert('এই হিসাবটি খুঁজে পাওয়া যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।');return;}
+   editingId=entry.id;
+   document.getElementById('entryDate').value=entry.date||'';
+   document.getElementById('attendance').value=entry.attendance||'P';
+   document.getElementById('khoraki').value=Number(entry.khoraki)||0;
+   document.getElementById('otHours').value=Number(entry.otHours)||0;
+   document.getElementById('advance').value=Number(entry.advance)||0;
+   document.getElementById('saveEntryBtn').textContent='সংশোধন সংরক্ষণ';
+   document.getElementById('clearEntryBtn').textContent='এডিট বাতিল';
+   document.getElementById('entryDate').scrollIntoView({behavior:'smooth',block:'center'});
+   return;
+ }
+ if(deleteBtn&&confirm('এই এন্ট্রি মুছবেন?')){
+   if(!Array.isArray(w.entries))w.entries=[];
+   w.entries=w.entries.filter(item=>String(item.id)!==String(deleteBtn.dataset.delentry));
+   save();
+ }
+});
 document.getElementById('backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='labor-attendance-backup.json';a.click();URL.revokeObjectURL(a.href)};
 document.getElementById('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.sites))throw Error();if(confirm('বর্তমান হিসাবের পরিবর্তে ব্যাকআপের হিসাব বসবে। চালিয়ে যাবেন?')){db=x;if(!Array.isArray(db.transactions))db.transactions=[];currentSite=db.sites[0]?.id;save();show('home');alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}}catch(err){alert('সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন')}e.target.value=''};
+document.getElementById('quickSite').onclick=()=>document.getElementById('siteSelect').scrollIntoView({behavior:'smooth',block:'center'});
+document.getElementById('quickDaily').onclick=()=>document.getElementById('dailySearchDate').scrollIntoView({behavior:'smooth',block:'center'});
+document.getElementById('quickLabor').onclick=()=>{renderAllLabor();show('allLabor')};
+document.getElementById('quickAddWorker').onclick=()=>document.getElementById('workerName').scrollIntoView({behavior:'smooth',block:'center'});
+document.getElementById('quickTransaction').onclick=()=>document.getElementById('openTransactionBtn').click();
+document.getElementById('quickTransactionList').onclick=()=>document.getElementById('transactionPageBtn').click();
+document.getElementById('quickBackup').onclick=()=>document.getElementById('backupBtn').click();
+document.getElementById('quickRestore').onclick=()=>document.getElementById('restoreFile').click();
 document.getElementById('dailySearchBtn').onclick=showDailyReport;
 document.getElementById('totalLaborBtn').onclick=()=>{renderAllLabor();show('allLabor')};
 document.getElementById('allLaborHome').onclick=()=>show('home');
