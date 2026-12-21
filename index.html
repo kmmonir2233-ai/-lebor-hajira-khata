@@ -149,12 +149,14 @@ renderTransactions();
 }
 function renderTransactions(){
  if(!Array.isArray(db.transactions))db.transactions=[];
- let arr=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date));
+ // পুরোনো লেনদেনে সাইটের নাম ছিল না; সেগুলো প্রথম সাইটে রাখি, যাতে পুরোনো হিসাব হারিয়ে না যায়।
+ let migrated=false;db.transactions.forEach(t=>{if(!t.siteId){t.siteId=db.sites[0].id;migrated=true}});if(migrated)localStorage.setItem(KEY,JSON.stringify(db));
+ let arr=db.transactions.filter(t=>t.siteId===currentSite).sort((a,b)=>b.date.localeCompare(a.date));
  let total=arr.reduce((n,t)=>n+(+t.amount||0),0);
- let summary=`<div class="stats"><div class="stat">সকল দিনের সর্বমোট টাকা<b>${money(total)}</b></div><div class="stat">মোট লেনদেন<b>${arr.length}টি</b></div></div>`;
+ let summary=`<p class="small">বর্তমান সাইট: <b>${esc(site().name)}</b></p><div class="stats"><div class="stat">এই সাইটের সর্বমোট টাকা<b>${money(total)}</b></div><div class="stat">মোট লেনদেন<b>${arr.length}টি</b></div></div>`;
  document.getElementById('transactionList').innerHTML=summary+(arr.length?`<table><thead><tr><th>তারিখ</th><th>টাকা</th><th>বিবরণ</th><th>কাজ</th></tr></thead><tbody>${arr.map(t=>`<tr><td>${esc(t.date)}</td><td>${money(t.amount)}</td><td>${esc(t.note||'—')}</td><td><button class="secondary" data-edittransaction="${t.id}">ইডিট</button><button class="danger" data-deltransaction="${t.id}">মুছুন</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো লেনদেন নেই।</p>');
 }
-function dailyReport(date){let rows=[],count=0,days=0,wage=0,k=0,ot=0,adv=0;db.sites.forEach(s=>s.workers.forEach(w=>(w.entries||[]).filter(e=>e.date===date).forEach(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;count++;days+=f;let ww=f*(+w.dailyRate||0),oo=(+e.otHours||0)*(+w.otRate||0);wage+=ww;k+=+e.khoraki||0;ot+=oo;adv+=+e.advance||0;rows.push({site:s.name,name:w.name,attendance:e.attendance,wage:ww,ot:oo,khoraki:+e.khoraki||0,advance:+e.advance||0})})));return {rows,count,days,wage,k,ot,adv,total:wage+ot+k+adv}}
+function dailyReport(date){let rows=[],count=0,days=0,wage=0,k=0,ot=0,adv=0;let s=site();s.workers.forEach(w=>(w.entries||[]).filter(e=>e.date===date).forEach(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;count++;days+=f;let ww=f*(+w.dailyRate||0),oo=(+e.otHours||0)*(+w.otRate||0);wage+=ww;k+=+e.khoraki||0;ot+=oo;adv+=+e.advance||0;rows.push({site:s.name,name:w.name,attendance:e.attendance,wage:ww,ot:oo,khoraki:+e.khoraki||0,advance:+e.advance||0})}));return {rows,count,days,wage,k,ot,adv,total:wage+ot+k+adv}}
 function showDailyReport(){
  let d=document.getElementById('dailySearchDate').value;
  if(!d)return alert('তারিখ নির্বাচন করুন');
@@ -165,10 +167,10 @@ function showDailyReport(){
 function showTransactionSearch(){
  let d=document.getElementById('transactionSearchDate').value;
  if(!d)return alert('তারিখ নির্বাচন করুন');
- let a=db.transactions.filter(t=>t.date===d),sum=a.reduce((v,t)=>v+(+t.amount||0),0);
- let allTotal=db.transactions.reduce((v,t)=>v+(+t.amount||0),0);
+ let a=db.transactions.filter(t=>t.siteId===currentSite&&t.date===d),sum=a.reduce((v,t)=>v+(+t.amount||0),0);
+ let allTotal=db.transactions.filter(t=>t.siteId===currentSite).reduce((v,t)=>v+(+t.amount||0),0);
  let detail=a.length?`<ul>${a.map(t=>`<li>${money(t.amount)} — ${esc(t.note||'বিবরণ নেই')}</li>`).join('')}</ul>`:'<p>এই তারিখে কোনো লেনদেন নেই।</p>';
- document.getElementById('transactionSearchResult').innerHTML=`<b>${esc(d)}</b><div class="stats"><div class="stat">এই তারিখে মোট দেওয়া টাকা<b>${money(sum)}</b></div><div class="stat">সকল দিনের সর্বমোট দেওয়া টাকা<b>${money(allTotal)}</b></div></div>${detail}`;
+ document.getElementById('transactionSearchResult').innerHTML=`<b>${esc(d)}</b><div class="stats"><div class="stat">এই তারিখে মোট দেওয়া টাকা<b>${money(sum)}</b></div><div class="stat">এই সাইটের সর্বমোট দেওয়া টাকা<b>${money(allTotal)}</b></div></div>${detail}`;
 }
 function renderAllLabor(){let s=site(),html=`<h3>${esc(s.name)} — এই সাইটের শ্রমিক</h3>`;html+=s.workers.length?s.workers.map(w=>{let c=calc(w),taken=c.k+c.adv;return `<div class="worker"><div><span class="name">${esc(w.name)}</span> ${(w.entries||[]).length?'<span class="tick">✓</span>':''}<div class="small">মোট হাজিরা ${c.days} দিন · মোট বেতন ${money(c.wage)} · মোট নিয়েছে ${money(taken)} · বাকি ${money(c.balance)}</div></div><div><button data-allopen="${s.id}|${w.id}">হিসাব খুলুন</button><button class="secondary" data-all-editworker="${s.id}|${w.id}">নাম/মজুরি ইডিট</button></div></div>`}).join(''):'<p class="muted">এই সাইটে শ্রমিক নেই।</p>';document.getElementById('allLaborList').innerHTML=html}
 
@@ -229,7 +231,7 @@ document.getElementById('allLaborHome').onclick=()=>show('home');
 document.getElementById('allLaborList').onclick=e=>{let b=e.target.closest('[data-allopen]'),ed=e.target.closest('[data-all-editworker]');if(ed){let [sid,wid]=ed.dataset.allEditworker.split('|');startWorkerEdit(sid,wid);return}if(b){let [sid,wid]=b.dataset.allopen.split('|');currentSite=sid;render();openWorker(wid)}};
 document.getElementById('openTransactionBtn').onclick=document.getElementById('transactionPageBtn').onclick=()=>{editingTransactionId=null;document.getElementById('saveTransactionBtn').textContent='লেনদেন সংরক্ষণ';document.getElementById('transactionDate').value=new Date().toLocaleDateString('en-CA');document.getElementById('transactionSearchDate').value='';show('transaction')};
 document.getElementById('transactionHome').onclick=()=>show('home');
-document.getElementById('saveTransactionBtn').onclick=()=>{let date=document.getElementById('transactionDate').value,amount=+document.getElementById('transactionAmount').value,note=document.getElementById('transactionNote').value.trim();if(!date)return alert('তারিখ দিন');if(!(amount>0))return alert('টাকার পরিমাণ লিখুন');if(editingTransactionId){let t=db.transactions.find(x=>x.id===editingTransactionId);if(t){t.date=date;t.amount=amount;t.note=note}editingTransactionId=null;document.getElementById('saveTransactionBtn').textContent='লেনদেন সংরক্ষণ'}else db.transactions.push({id:uid(),date,amount,note});document.getElementById('transactionAmount').value='';document.getElementById('transactionNote').value='';save();alert('লেনদেন সংরক্ষণ হয়েছে')};
+document.getElementById('saveTransactionBtn').onclick=()=>{let date=document.getElementById('transactionDate').value,amount=+document.getElementById('transactionAmount').value,note=document.getElementById('transactionNote').value.trim();if(!date)return alert('তারিখ দিন');if(!(amount>0))return alert('টাকার পরিমাণ লিখুন');if(editingTransactionId){let t=db.transactions.find(x=>x.id===editingTransactionId);if(t){t.date=date;t.amount=amount;t.note=note;t.siteId=currentSite}editingTransactionId=null;document.getElementById('saveTransactionBtn').textContent='লেনদেন সংরক্ষণ'}else db.transactions.push({id:uid(),date,amount,note,siteId:currentSite});document.getElementById('transactionAmount').value='';document.getElementById('transactionNote').value='';save();alert('লেনদেন সংরক্ষণ হয়েছে')};
 document.getElementById('transactionSearchBtn').onclick=showTransactionSearch;
 document.getElementById('transactionList').onclick=e=>{let ed=e.target.closest('[data-edittransaction]'),b=e.target.closest('[data-deltransaction]');if(ed){let t=db.transactions.find(x=>x.id===ed.dataset.edittransaction);if(!t)return;editingTransactionId=t.id;document.getElementById('transactionDate').value=t.date;document.getElementById('transactionAmount').value=t.amount;document.getElementById('transactionNote').value=t.note||'';document.getElementById('saveTransactionBtn').textContent='সংশোধন সংরক্ষণ';document.getElementById('transactionDate').scrollIntoView({behavior:'smooth',block:'center'})}if(b&&confirm('এই লেনদেন মুছে ফেলবেন?')){db.transactions=db.transactions.filter(t=>t.id!==b.dataset.deltransaction);save()}};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
