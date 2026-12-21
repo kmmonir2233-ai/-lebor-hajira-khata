@@ -147,7 +147,12 @@ document.getElementById('allSummary').innerHTML=[['মোট শ্রমিক'
 if(currentWorker&&worker())renderWorker();
 renderTransactions();
 }
-function renderTransactions(){if(!Array.isArray(db.transactions))db.transactions=[];let arr=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('transactionList').innerHTML=arr.length?`<table><thead><tr><th>তারিখ</th><th>টাকা</th><th>বিবরণ</th><th>কাজ</th></tr></thead><tbody>${arr.map(t=>`<tr><td>${esc(t.date)}</td><td>${money(t.amount)}</td><td>${esc(t.note||'—')}</td><td><button class="secondary" data-edittransaction="${t.id}">ইডিট</button><button class="danger" data-deltransaction="${t.id}">মুছুন</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো লেনদেন নেই।</p>';
+function renderTransactions(){
+ if(!Array.isArray(db.transactions))db.transactions=[];
+ let arr=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date));
+ let total=arr.reduce((n,t)=>n+(+t.amount||0),0);
+ let summary=`<div class="stats"><div class="stat">সকল দিনের সর্বমোট টাকা<b>${money(total)}</b></div><div class="stat">মোট লেনদেন<b>${arr.length}টি</b></div></div>`;
+ document.getElementById('transactionList').innerHTML=summary+(arr.length?`<table><thead><tr><th>তারিখ</th><th>টাকা</th><th>বিবরণ</th><th>কাজ</th></tr></thead><tbody>${arr.map(t=>`<tr><td>${esc(t.date)}</td><td>${money(t.amount)}</td><td>${esc(t.note||'—')}</td><td><button class="secondary" data-edittransaction="${t.id}">ইডিট</button><button class="danger" data-deltransaction="${t.id}">মুছুন</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">এখনো কোনো লেনদেন নেই।</p>');
 }
 function dailyReport(date){let rows=[],count=0,days=0,wage=0,k=0,ot=0,adv=0;db.sites.forEach(s=>s.workers.forEach(w=>(w.entries||[]).filter(e=>e.date===date).forEach(e=>{let f=e.attendance==='P'?1:e.attendance==='H'?.5:0;count++;days+=f;let ww=f*(+w.dailyRate||0),oo=(+e.otHours||0)*(+w.otRate||0);wage+=ww;k+=+e.khoraki||0;ot+=oo;adv+=+e.advance||0;rows.push({site:s.name,name:w.name,attendance:e.attendance,wage:ww,ot:oo,khoraki:+e.khoraki||0,advance:+e.advance||0})})));return {rows,count,days,wage,k,ot,adv,total:wage+ot+k+adv}}
 function showDailyReport(){
