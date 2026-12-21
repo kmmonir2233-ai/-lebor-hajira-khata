@@ -161,8 +161,9 @@ function showTransactionSearch(){
  let d=document.getElementById('transactionSearchDate').value;
  if(!d)return alert('তারিখ নির্বাচন করুন');
  let a=db.transactions.filter(t=>t.date===d),sum=a.reduce((v,t)=>v+(+t.amount||0),0);
+ let allTotal=db.transactions.reduce((v,t)=>v+(+t.amount||0),0);
  let detail=a.length?`<ul>${a.map(t=>`<li>${money(t.amount)} — ${esc(t.note||'বিবরণ নেই')}</li>`).join('')}</ul>`:'<p>এই তারিখে কোনো লেনদেন নেই।</p>';
- document.getElementById('transactionSearchResult').innerHTML=`<b>${esc(d)}</b><div class="stat">এই তারিখে মোট দেওয়া টাকা<b>${money(sum)}</b></div>${detail}`;
+ document.getElementById('transactionSearchResult').innerHTML=`<b>${esc(d)}</b><div class="stats"><div class="stat">এই তারিখে মোট দেওয়া টাকা<b>${money(sum)}</b></div><div class="stat">সকল দিনের সর্বমোট দেওয়া টাকা<b>${money(allTotal)}</b></div></div>${detail}`;
 }
 function renderAllLabor(){let html='';db.sites.forEach(s=>{html+=`<h3>${esc(s.name)}</h3>`;html+=s.workers.length?s.workers.map(w=>{let c=calc(w);return `<div class="worker"><div><span class="name">${esc(w.name)}</span> ${(w.entries||[]).length?'<span class="tick">✓</span>':''}<div class="small">দৈনিক ${money(w.dailyRate)} · হাজিরা ${c.days} দিন · বাকি ${money(c.balance)}</div></div><div><button data-allopen="${s.id}|${w.id}">হিসাব খুলুন</button><button class="secondary" data-all-editworker="${s.id}|${w.id}">নাম/মজুরি ইডিট</button></div></div>`}).join(''):'<p class="muted">এই সাইটে শ্রমিক নেই।</p>'});document.getElementById('allLaborList').innerHTML=html}
 
