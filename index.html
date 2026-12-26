@@ -284,50 +284,50 @@ document.getElementById('saveTransactionBtn').onclick=()=>{let date=document.get
 document.getElementById('transactionSearchBtn').onclick=showTransactionSearch;
 document.getElementById('transactionList').onclick=e=>{let assign=e.target.closest('[data-assigntransaction]');if(assign){let row=assign.closest('[data-pending-row]'),choice=row?.querySelector('[data-assign-site]'),t=db.transactions.find(x=>x.id===assign.dataset.assigntransaction);if(t&&choice){t.siteId=choice.value;save();alert('এই লেনদেনের সাইট নির্ধারণ হয়েছে')}return}let ed=e.target.closest('[data-edittransaction]'),b=e.target.closest('[data-deltransaction]');if(ed){let t=db.transactions.find(x=>x.id===ed.dataset.edittransaction);if(!t)return;editingTransactionId=t.id;document.getElementById('transactionDate').value=t.date;document.getElementById('transactionAmount').value=t.amount;document.getElementById('transactionNote').value=t.note||'';document.getElementById('saveTransactionBtn').textContent='সংশোধন সংরক্ষণ';document.getElementById('transactionDate').scrollIntoView({behavior:'smooth',block:'center'})}if(b&&confirm('এই লেনদেন মুছে ফেলবেন?')){db.transactions=db.transactions.filter(t=>t.id!==b.dataset.deltransaction);save()}};
 
-/* Popup calculator: independent module; does not read or write laborAttendanceV2 */
+/* Popup calculator: isolated from laborAttendanceV2 */
 (()=>{
  const modal=document.getElementById('popupCalculator'), display=document.getElementById('calcDisplay'), status=document.getElementById('calcStatus');
  if(!modal||!display)return;
- let memory=0,grand=0,history=[],historyPos=0,lastResult=0,lastExpression='',justSolved=false,mrcWasPressed=false;
- const val=()=>{const n=Number(display.value);return Number.isFinite(n)?n:0};
- const put=n=>{display.value=String(Number.isFinite(n)?Number(n.toFixed(8)):0)};
+ let memory=0,grand=0,history=[],historyPos=-1,lastExpression='',justSolved=false,mrcWasPressed=false;
+ const put=n=>{if(!Number.isFinite(n))throw Error('হিসাব করা যাচ্ছে না');display.value=String(Number(n.toFixed(8)))};
  const setStatus=t=>{status.textContent=t};
  const open=()=>{modal.classList.add('open');display.focus()};
  const close=()=>modal.classList.remove('open');
- document.getElementById('calcFloat').addEventListener('click',open);
- document.getElementById('calcClose').addEventListener('click',close);
- modal.addEventListener('click',e=>{if(e.target===modal)close()});
- function evaluate(expr){
-  let x=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/,/g,'');
-  if(!/^[0-9+\-*/().%\s]+$/.test(x))throw Error('ভুল হিসাব');
-  x=x.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
-  const n=Function('"use strict";return ('+x+')')();
-  if(!Number.isFinite(n))throw Error('হিসাব করা যাচ্ছে না');
-  return n;
+ function evaluate(source){
+  const s=String(source).replace(/,/g,'').replace(/[×]/g,'*').replace(/[÷]/g,'/').replace(/\s+/g,'');
+  const tokens=s.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%]/g)||[];
+  if(tokens.join('')!==s||!tokens.length)throw Error('সঠিক হিসাব লিখুন');
+  let i=0;
+  const primary=()=>{if(tokens[i]==='+'){i++;return primary()}if(tokens[i]==='-'){i++;return -primary()}if(tokens[i]==='('){i++;const n=expression();if(tokens[i++]!==')')throw Error('বন্ধনী ভুল');return n}const t=tokens[i++];if(!t||!(/[0-9]/.test(t[0])||t[0]==='.'))throw Error('ভুল হিসাব');return Number(t)};
+  const postfix=()=>{let n=primary();while(tokens[i]==='%'){i++;n/=100}return n};
+  const term=()=>{let n=postfix();while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],b=postfix();n=op==='*'?n*b:n/b}return n};
+  const expression=()=>{let n=term();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],b=term();n=op==='+'?n+b:n-b}return n};
+  const result=expression();if(i!==tokens.length||!Number.isFinite(result))throw Error('হিসাব করা যাচ্ছে না');return result;
  }
  function solve(){
-  try{const expression=display.value;const result=evaluate(expression);lastExpression=expression;put(result);lastResult=result;grand+=result;history.push(result);historyPos=history.length;justSolved=true;mrcWasPressed=false;setStatus('ফলাফল: '+result)}
+  try{const expr=display.value;const result=evaluate(expr);lastExpression=expr;put(result);grand+=result;history.push(result);historyPos=history.length-1;justSolved=true;mrcWasPressed=false;setStatus('ফলাফল: '+result)}
   catch(e){setStatus(e.message||'ভুল হিসাব')}
  }
  function press(k){
   if(k==='clear'){display.value='0';justSolved=false;setStatus('মুছে ফেলা হয়েছে');return}
-  if(k==='back'){display.value=display.value.length>1?display.value.slice(0,-1):'0';return}
+  if(k==='back'){display.value=display.value.length>1?display.value.slice(0,-1):'0';justSolved=false;return}
   if(k==='='){solve();return}
-  if(k==='copy'){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(display.value).then(()=>setStatus('ফল কপি হয়েছে')).catch(()=>setStatus('কপি করা যায়নি'));return}
-  if(k==='auto'){if(!lastExpression){setStatus('আগে একটি হিসাব করে = চাপুন');return}try{const result=evaluate(lastExpression);put(result);lastResult=result;grand+=result;history.push(result);historyPos=history.length;justSolved=true;setStatus('Auto Repay: আগের হিসাব আবার হয়েছে = '+result)}catch(e){setStatus('আগের হিসাবটি আবার করা যায়নি')}return}
-  if(k==='mplus'){try{memory+=evaluate(display.value);mrcWasPressed=false;setStatus('M+: মেমোরিতে যোগ হয়েছে। মেমোরি = '+memory)}catch(e){setStatus('আগে সঠিক সংখ্যা বা হিসাব লিখুন')}return}
-  if(k==='mminus'){try{memory-=evaluate(display.value);mrcWasPressed=false;setStatus('M-: মেমোরি থেকে বিয়োগ হয়েছে। মেমোরি = '+memory)}catch(e){setStatus('আগে সঠিক সংখ্যা বা হিসাব লিখুন')}return}
-  if(k==='mrc'){if(mrcWasPressed){memory=0;put(0);mrcWasPressed=false;setStatus('MRC: মেমোরি মুছে ফেলা হয়েছে')}else{put(memory);mrcWasPressed=true;setStatus('MRC: মেমোরির টাকা দেখানো হয়েছে। আবার চাপলে মেমোরি মুছবে')}justSolved=true;return}
-  if(k==='gt'){put(grand);setStatus('Grand Total: '+grand);return}
-  if(k==='checknext'||k==='checkprev'){if(!history.length){setStatus('আগের কোনো হিসাব নেই');return}historyPos=Math.max(0,Math.min(history.length-1,historyPos+(k==='checknext'?1:-1)));put(history[historyPos]);setStatus('হিসাবের ফল '+(historyPos+1)+'/'+history.length);return}
-  if(k==='mu'){setStatus('MU: লাভের শতাংশ হিসাবের জন্য সংখ্যার পরে % দিয়ে ÷ বা × ব্যবহার করুন');return}
+  if(k==='copy'){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(display.value).then(()=>setStatus('ফল কপি হয়েছে')).catch(()=>setStatus('কপি করা যায়নি'));else setStatus('এই ব্রাউজারে কপি সুবিধা নেই');return}
+  if(k==='auto'){if(!lastExpression){setStatus('আগে একটি হিসাব করে = চাপুন');return}try{const n=evaluate(lastExpression);put(n);grand+=n;history.push(n);historyPos=history.length-1;justSolved=true;setStatus('Auto Repay: আগের হিসাব আবার হয়েছে = '+n)}catch(e){setStatus('আগের হিসাবটি আবার করা যায়নি')}return}
+  if(k==='mplus'||k==='mminus'){try{const n=evaluate(display.value);memory+=(k==='mplus'?n:-n);mrcWasPressed=false;setStatus((k==='mplus'?'M+: যোগ হয়েছে।':'M-: বিয়োগ হয়েছে।')+' মেমোরি = '+memory)}catch(e){setStatus('সঠিক সংখ্যা বা হিসাব লিখুন')}return}
+  if(k==='mrc'){if(mrcWasPressed){memory=0;put(0);mrcWasPressed=false;setStatus('MRC: মেমোরি মুছে ফেলা হয়েছে')}else{put(memory);mrcWasPressed=true;justSolved=true;setStatus('MRC: মেমোরির সংখ্যা দেখানো হয়েছে; আবার চাপলে মুছবে')}return}
+  if(k==='gt'){put(grand);setStatus('Grand Total: '+grand);justSolved=true;return}
+  if(k==='checknext'||k==='checkprev'){if(!history.length){setStatus('আগের কোনো হিসাব নেই');return}historyPos=Math.max(0,Math.min(history.length-1,historyPos+(k==='checknext'?1:-1)));put(history[historyPos]);setStatus('হিসাবের ফল '+(historyPos+1)+'/'+history.length);justSolved=true;return}
+  if(k==='mu'){setStatus('MU: লাভের শতাংশের হিসাব করতে × বা ÷ এবং % ব্যবহার করুন');return}
   if(justSolved&&!['+','-','*','/','%','.'].includes(k)){display.value='0';justSolved=false}
   if(k==='00'||k==='000'){display.value=(display.value==='0'?'':display.value)+k;return}
-  if(k==='.' ){let part=display.value.split(/[+\-*/]/).pop();if(part.includes('.'))return}
+  if(k==='.'){const part=display.value.split(/[+\-*/]/).pop();if(part.includes('.'))return}
   if('+-*/'.includes(k)&&display.value==='0'&&k!=='-')return;
   display.value=display.value==='0'&&/[0-9.]/.test(k)?k:display.value+k;
  }
- modal.addEventListener('click',e=>{const b=e.target.closest('[data-calc]');if(b)press(b.dataset.calc)});
+ document.getElementById('calcFloat').addEventListener('click',open);
+ document.getElementById('calcClose').addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal){close();return}const b=e.target.closest('[data-calc]');if(b){e.preventDefault();press(b.dataset.calc)}});
  display.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();solve()}else if(e.key==='Escape')close()});
 })();
 
